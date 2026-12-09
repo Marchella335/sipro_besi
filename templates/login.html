@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block body %}
+<div class="login-page">
+  <div class="login-wrap">
+    <div class="login-hero">
+      <span class="tag">TOKO BESI FAJAR BARU GODEAN</span>
+      <h1>Halo, selamat datang!</h1>
+      <p>Siap membantu Anda mengelola stok, penjualan, dan kebutuhan restock Toko Besi Fajar Baru dengan lebih mudah.</p>
+    </div>
+    <div class="login-card">
+      <h2>SIPRO-BESI</h2>
+      <div class="sub">Silakan masuk untuk melanjutkan pengelolaan</div>
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}<div class="alert alert-{{ cat if cat in ['success','danger','warning','info'] else 'info' }} py-2 small">{{ msg }}</div>{% endfor %}
+      {% endwith %}
+      <form method="post" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3"><input class="form-control" name="username" placeholder="Username" autocomplete="username" autofocus></div>
+        <div class="mb-3"><input class="form-control" type="password" name="password" placeholder="Password" autocomplete="current-password"></div>
+        <button class="btn btn-navy">LOGIN</button>
+      </form>
+      <div class="small text-muted mt-3">Lupa sandi? Hubungi Admin untuk reset password.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

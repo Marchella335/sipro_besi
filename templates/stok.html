@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, pager with context %}
+{% block title %}Stok Barang{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="page-title mb-0">Stok barang</h4>
+  <small class="text-muted"><i class="bi bi-arrow-repeat"></i> Diperbarui otomatis tiap 30 detik, terakhir <span id="jam">{{ now }}</span></small>
+</div>
+<form class="panel mb-3 row g-2 mx-0" method="get">
+  <div class="col-md-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Cari nama atau kode barang"></div>
+  <div class="col-md-3"><select class="form-select" name="kategori"><option value="">Semua kategori</option>{% for k in kategori %}<option value="{{ k.id }}" {{ 'selected' if kat == k.id }}>{{ k.nama_kategori }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select class="form-select" name="status"><option value="">Semua status</option>{% for st in ['Aman','Menipis','Krisis'] %}<option {{ 'selected' if status == st }}>{{ st }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-navy w-100"><i class="bi bi-search"></i> Cari</button></div>
+</form>
+<div id="stok-live">
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="stat navy"><div class="lbl">Total barang</div><div class="num">{{ s.total }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat ok"><div class="lbl">Stok aman</div><div class="num">{{ s.aman }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat warn"><div class="lbl">Stok menipis</div><div class="num">{{ s.menipis }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat bad"><div class="lbl">Stok krisis</div><div class="num">{{ s.krisis }}</div></div></div>
+  </div>
+  <div class="panel">
+    <div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+      <thead><tr><th>Kode</th><th>Nama barang</th><th>Kategori</th><th class="text-end">Stok</th><th class="text-end">Minimum</th><th style="width:150px">Indikator</th><th>Status</th><th></th></tr></thead><tbody>
+      {% for b in p.items %}
+      {% set pct = [ (b.stok / (b.stok_minimum * 2) * 100) if b.stok_minimum else 100, 100 ]|min %}
+      {% set warna = {'Aman':'success','Menipis':'warning','Krisis':'danger'}[b.status_stok] %}
+      <tr><td>{{ b.kode_barang }}</td><td>{{ b.nama_barang }}</td><td>{{ b.kategori.nama_kategori }}</td>
+        <td class="text-end">{{ b.stok|angka }} {{ b.satuan.nama_satuan }}</td><td class="text-end">{{ b.stok_minimum }}</td>
+        <td><div class="progress stokbar position-relative" title="Garis hitam = batas stok minimum"><div class="progress-bar bg-{{ warna }}" style="width:{{ pct|round(0)|int }}%"></div><span class="min-mark"></span></div></td>
+        <td>{{ status_badge(b.status_stok) }}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('stok.kartu', barang=b.id) }}">Kartu stok</a></td></tr>
+      {% else %}<tr><td colspan="8" class="empty">Tidak ada barang yang cocok.</td></tr>{% endfor %}</tbody></table></div>
+    <div class="mt-2">{{ pager(p) }}</div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+setInterval(async () => {
+  try {
+    const r = await fetch(location.href, {headers: {'X-Requested-With': 'fetch'}});
+    if (!r.ok) return;
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const baru = doc.getElementById('stok-live');
+    if (baru) { document.getElementById('stok-live').innerHTML = baru.innerHTML;
+      document.getElementById('jam').textContent = new Date().toLocaleTimeString('id-ID'); }
+  } catch (e) { /* abaikan, coba lagi pada interval berikutnya */ }
+}, 30000);
+</script>
+{% endblock %}

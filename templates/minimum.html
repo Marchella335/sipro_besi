@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Stok Minimum{% endblock %}
+{% block content %}
+<h4 class="page-title mb-3">Stok minimum</h4>
+<div class="panel"><p class="text-muted">Daftar barang yang stoknya sudah sama dengan atau di bawah batas minimum. Barang berstatus <strong>Krisis</strong> adalah yang stoknya tinggal separuh minimum atau kurang.</p>
+<div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Kode</th><th>Nama barang</th><th>Supplier</th><th class="text-end">Stok</th><th class="text-end">Minimum</th><th class="text-end">Kekurangan</th><th>Status</th></tr></thead><tbody>
+  {% for b in items %}<tr><td>{{ b.kode_barang }}</td><td>{{ b.nama_barang }}</td><td>{{ b.supplier.nama_supplier if b.supplier else '-' }}</td>
+    <td class="text-end">{{ b.stok }} {{ b.satuan.nama_satuan }}</td><td class="text-end">{{ b.stok_minimum }}</td>
+    <td class="text-end">{{ [b.stok_minimum - b.stok, 0]|max }}</td><td>{{ status_badge(b.status_stok) }}</td></tr>
+  {% else %}<tr><td colspan="7" class="empty">Semua stok berada di atas batas minimum.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h4 class="page-title mb-3">Dashboard</h4>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="stat navy"><div class="lbl">Total barang</div><div class="num">{{ s.total|angka }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat ok"><div class="lbl">Stok aman</div><div class="num">{{ s.aman|angka }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat warn"><div class="lbl">Stok menipis</div><div class="num">{{ s.menipis|angka }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat bad"><div class="lbl">Stok krisis</div><div class="num">{{ s.krisis|angka }}</div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="stat plain"><div class="lbl">Nota penjualan hari ini</div><div class="num">{{ jual_hari }}</div></div></div>
+  <div class="col-md-4"><div class="stat plain"><div class="lbl">Omzet hari ini</div><div class="num">{{ omzet_hari|rupiah }}</div></div></div>
+  <div class="col-md-4"><div class="stat plain"><div class="lbl">Omzet bulan ini</div><div class="num">{{ omzet_bulan|rupiah }}</div></div></div>
+</div>
+<div class="row g-3">
+  {% if role != 'Kasir' %}
+  <div class="col-lg-8"><div class="panel h-100"><div class="panel-title">Tren omzet 30 hari terakhir</div><canvas id="trend" height="110"></canvas></div></div>
+  <div class="col-lg-4"><div class="panel h-100"><div class="panel-title">5 barang terlaris (30 hari)</div>
+    <table class="table table-sm mb-0"><tbody>
+    {% for nama, qty in top %}<tr><td>{{ nama }}</td><td class="text-end fw-semibold">{{ qty|angka }}</td></tr>
+    {% else %}<tr><td class="empty">Belum ada penjualan.</td></tr>{% endfor %}</tbody></table></div></div>
+  {% endif %}
+  <div class="col-12"><div class="panel"><div class="panel-title">Perlu perhatian: stok di bawah minimum</div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Kode</th><th>Nama barang</th><th class="text-end">Stok</th><th class="text-end">Minimum</th><th>Status</th></tr></thead><tbody>
+    {% for b in kritis %}<tr><td>{{ b.kode_barang }}</td><td>{{ b.nama_barang }}</td><td class="text-end">{{ b.stok }} {{ b.satuan.nama_satuan }}</td>
+      <td class="text-end">{{ b.stok_minimum }}</td><td>{{ status_badge(b.status_stok) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">Semua stok dalam kondisi aman.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if role != 'Kasir' %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('trend'), {type:'line',
+  data:{labels:{{ labels|tojson }},datasets:[{label:'Omzet (Rp)',data:{{ values|tojson }},borderColor:'#0f2438',backgroundColor:'rgba(242,183,5,.25)',fill:true,tension:.3,pointRadius:2}]},
+  options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'Rp '+(v/1e6).toFixed(1)+' jt'}}}}});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import date_filter with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="page-title mb-0">{{ title }}</h4>
+  <div class="no-print"><a class="btn btn-success" href="{{ export_url }}"><i class="bi bi-file-earmark-excel"></i> Ekspor Excel</a>
+  <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / PDF</button></div>
+</div>
+<div class="panel">
+  {% if dates %}{{ date_filter(dari, sampai) }}{% endif %}
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr>{% for h in headers %}<th class="{{ 'text-end' if loop.index0 in money_cols or loop.index0 in num_cols }}">{{ h }}</th>{% endfor %}</tr></thead><tbody>
+    {% for r in rows %}<tr>{% for v in r %}<td class="{{ 'text-end' if loop.index0 in money_cols or loop.index0 in num_cols }}">
+      {%- if loop.index0 in money_cols %}{{ v|rupiah }}{% elif loop.index0 in num_cols %}{{ v|angka }}{% else %}{{ v }}{% endif -%}</td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ headers|length }}" class="empty">Tidak ada data pada rentang ini.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="text-end fs-5 mt-3">{{ total_label }}: <strong>{{ total_value|rupiah }}</strong></div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import date_filter with context %}
+{% block title %}Riwayat Transaksi{% endblock %}
+{% block content %}
+<h4 class="page-title mb-3">Riwayat transaksi</h4>
+<div class="panel">
+{% set extra %}<div class="col-auto"><label class="form-label small mb-0">Jenis</label><select name="jenis" class="form-select form-select-sm">
+  {% for v, l in [('semua','Semua'),('penjualan','Penjualan'),('masuk','Barang masuk')] %}<option value="{{ v }}" {{ 'selected' if jenis == v }}>{{ l }}</option>{% endfor %}</select></div>{% endset %}
+{{ date_filter(dari, sampai, extra) }}
+<div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Tanggal</th><th>Jenis</th><th>Nomor</th><th>Petugas</th><th class="text-end">Item</th><th class="text-end">Total</th><th></th></tr></thead><tbody>
+  {% for r in rows %}<tr><td>{{ r.tanggal|tglwaktu }}</td>
+    <td>{% if r.jenis == 'penjualan' %}<span class="badge bg-primary">Penjualan</span>{% else %}<span class="badge bg-dark">Barang masuk</span>{% endif %}</td>
+    <td>{{ r.no }}</td><td>{{ r.oleh }}</td><td class="text-end">{{ r.items }}</td><td class="text-end">{{ r.total|rupiah }}</td>
+    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('transaksi.detail', jenis=r.jenis, rid=r.id) }}">Detail</a></td></tr>
+  {% else %}<tr><td colspan="7" class="empty">Tidak ada transaksi pada filter ini.</td></tr>{% endfor %}</tbody></table></div>
+{% if total_rows > rows|length %}<small class="text-muted">Menampilkan 300 terbaru dari {{ total_rows }} transaksi. Persempit rentang tanggal untuk melihat lainnya.</small>{% endif %}
+</div>
+{% endblock %}

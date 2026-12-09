@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ nomor }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <h4 class="page-title mb-0">{{ 'Nota penjualan' if jenis == 'penjualan' else 'Faktur barang masuk' }}</h4>
+  <div>{% if jenis == 'penjualan' %}<a class="btn btn-navy" href="{{ url_for('transaksi.struk', rid=trx.id, cetak=1) }}"><i class="bi bi-receipt"></i> Cetak struk</a>{% endif %}
+  <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Cetak halaman</button>
+  <a class="btn btn-light" href="{{ url_for('transaksi.riwayat') }}">Kembali</a>
+  {% if is_admin %}<form class="d-inline" method="post" action="{{ url_for('transaksi.hapus', jenis=jenis, rid=trx.id) }}"
+    onsubmit="return confirm('Hapus transaksi {{ nomor }}? Stok barang akan disesuaikan kembali dan data ini tidak bisa dipulihkan.')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Hapus transaksi</button></form>{% endif %}</div>
+</div>
+<div class="panel">
+  <div class="row mb-3"><div class="col-md-4"><div class="text-muted small">Nomor</div><strong>{{ nomor }}</strong></div>
+    <div class="col-md-4"><div class="text-muted small">Tanggal</div>{{ trx.tanggal|tglwaktu }}</div>
+    <div class="col-md-4"><div class="text-muted small">{{ pihak.split(':')[0] }}</div>{{ pihak.split(':', 1)[1] }}</div></div>
+  <table class="table"><thead><tr><th>Kode</th><th>Barang</th><th class="text-end">Jumlah</th><th class="text-end">Harga</th><th class="text-end">Subtotal</th></tr></thead><tbody>
+  {% for d in trx.detail %}<tr><td>{{ d.barang.kode_barang }}</td><td>{{ d.barang.nama_barang }}</td><td class="text-end">{{ d.jumlah }} {{ d.barang.satuan.nama_satuan }}</td>
+    <td class="text-end">{{ (d.harga_jual if jenis == 'penjualan' else d.harga_beli)|rupiah }}</td><td class="text-end">{{ d.subtotal|rupiah }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th colspan="4" class="text-end">Total</th><th class="text-end">{{ trx.total|rupiah }}</th></tr>
+  {% if jenis == 'penjualan' and trx.bayar %}<tr><td colspan="4" class="text-end">Bayar</td><td class="text-end">{{ trx.bayar|rupiah }}</td></tr>
+  <tr><td colspan="4" class="text-end">Kembalian</td><td class="text-end">{{ trx.kembalian|rupiah }}</td></tr>{% endif %}</tfoot></table>
+</div>
+{% endblock %}

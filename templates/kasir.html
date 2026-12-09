@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Kasir{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="page-title mb-0">Kasir</h4>
+  <a class="btn btn-light" href="{{ url_for('transaksi.penjualan_list') }}">Daftar penjualan</a>
+</div>
+<form method="post" id="kasir-form" class="row g-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="bayar" id="bayar-final"><span id="hidden-items"></span>
+  <div class="col-lg-7"><div class="panel">
+    <label class="form-label fw-semibold" for="cari">Cari barang</label>
+    <input id="cari" class="form-control form-control-lg" placeholder="Ketik nama atau kode barang, lalu tekan Enter" autocomplete="off" autofocus>
+    <div class="list-group mt-2" id="hasil"></div>
+  </div></div>
+  <div class="col-lg-5"><div class="panel position-sticky" style="top:76px">
+    <div class="panel-title">Keranjang belanja</div>
+    <div id="keranjang"></div>
+    <div class="small text-danger mt-1" id="pesan" role="alert"></div>
+    <div class="d-flex justify-content-between align-items-baseline border-top pt-2 mt-2">
+      <span>Total belanja</span><span class="kasir-total" id="total">Rp 0</span></div>
+    <label class="form-label mt-3 mb-1" for="bayar">Uang bayar (Rp)</label>
+    <input id="bayar" type="number" min="0" step="1" class="form-control form-control-lg" inputmode="numeric">
+    <div class="d-flex gap-1 flex-wrap my-2" id="cepat"></div>
+    <div class="d-flex justify-content-between align-items-baseline"><span id="kembali-label">Kembalian</span><strong id="kembali" class="fs-5">Rp 0</strong></div>
+    <button id="simpan" class="btn btn-navy btn-lg w-100 mt-3" disabled><i class="bi bi-printer"></i> Simpan dan cetak struk</button>
+  </div></div>
+</form>
+<script id="barang-data" type="application/json">{{ barang|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/kasir.js') }}"></script>{% endblock %}

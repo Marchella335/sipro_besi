@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, pager with context %}
+{% block title %}Data Barang{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="page-title mb-0">Data Barang SIPRO-BESI Fajar Baru</h4>
+  {% if is_admin %}<button class="btn btn-navy" onclick='openForm("modalBarang","Tambah Data Barang",null)'><i class="bi bi-plus-lg"></i> Tambah Data Barang</button>{% endif %}
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="stat navy"><div class="lbl">Total barang</div><div class="num">{{ s.total|angka }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat ok"><div class="lbl">Stok aman</div><div class="num">{{ s.aman|angka }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat warn"><div class="lbl">Stok menipis</div><div class="num">{{ s.menipis|angka }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat bad"><div class="lbl">Stok krisis</div><div class="num">{{ s.krisis|angka }}</div></div></div>
+</div>
+<div class="panel">
+  <form class="row g-2 mb-3" method="get">
+    <div class="col-md-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Cari nama barang atau kode barang"></div>
+    <div class="col-md-3"><select class="form-select" name="kategori"><option value="">Semua kategori</option>
+      {% for k in kategori %}<option value="{{ k.id }}" {{ 'selected' if kat == k.id }}>{{ k.nama_kategori }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><select class="form-select" name="status"><option value="">Semua status stok</option>
+      {% for st in ['Aman','Menipis','Krisis'] %}<option {{ 'selected' if status == st }}>{{ st }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn btn-navy w-100"><i class="bi bi-search"></i> Cari</button></div>
+  </form>
+  <div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Kode</th><th>Nama barang</th><th>Kategori</th><th>Supplier</th><th class="text-end">Harga beli</th><th class="text-end">Harga jual</th><th class="text-end">Stok</th><th class="text-end">Min.</th><th>Status</th>{% if is_admin %}<th style="width:110px">Aksi</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for b in p.items %}
+    <tr><td>{{ b.kode_barang }}</td><td>{{ b.nama_barang }}</td><td>{{ b.kategori.nama_kategori }}</td><td>{{ b.supplier.nama_supplier if b.supplier else '-' }}</td>
+      <td class="text-end">{{ b.harga_beli|rupiah }}</td><td class="text-end">{{ b.harga_jual|rupiah }}</td>
+      <td class="text-end">{{ b.stok|angka }} {{ b.satuan.nama_satuan }}</td><td class="text-end">{{ b.stok_minimum }}</td><td>{{ status_badge(b.status_stok) }}</td>
+      {% if is_admin %}<td>
+        <button class="btn btn-sm btn-outline-primary" onclick='openForm("modalBarang","Ubah Data Barang",{{ {"id":b.id,"kode_barang":b.kode_barang,"nama_barang":b.nama_barang,"kategori_id":b.kategori_id,"satuan_id":b.satuan_id,"supplier_id":b.supplier_id,"harga_beli":b.harga_beli,"harga_jual":b.harga_jual,"stok":b.stok,"stok_minimum":b.stok_minimum}|tojson }})'><i class="bi bi-pencil"></i></button>
+        <form class="d-inline" method="post" action="{{ url_for('master.barang_delete', rid=b.id) }}" onsubmit="return confirm('Hapus barang {{ b.nama_barang }}?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td>{% endif %}
+    </tr>
+    {% else %}<tr><td colspan="10" class="empty">Tidak ada barang yang cocok dengan pencarian.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="d-flex justify-content-between align-items-center mt-2"><small class="text-muted">{{ p.total }} barang</small>{{ pager(p) }}</div>
+</div>
+
+{% if is_admin %}
+<div class="modal fade" id="modalBarang" tabindex="-1"><div class="modal-dialog modal-lg"><form class="modal-content" method="post" action="{{ url_for('master.barang_save') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id">
+  <div class="modal-header"><h5 class="modal-title"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><div class="row g-3">
+    <div class="col-md-4"><label class="form-label">Kode barang *</label><input class="form-control" name="kode_barang" required maxlength="20"></div>
+    <div class="col-md-8"><label class="form-label">Nama barang *</label><input class="form-control" name="nama_barang" required maxlength="150"></div>
+    <div class="col-md-4"><label class="form-label">Kategori *</label><select class="form-select" name="kategori_id" required><option value="">Pilih</option>{% for k in kategori %}<option value="{{ k.id }}">{{ k.nama_kategori }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">Satuan *</label><select class="form-select" name="satuan_id" required><option value="">Pilih</option>{% for s2 in satuan %}<option value="{{ s2.id }}">{{ s2.nama_satuan }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">Supplier</label><select class="form-select" name="supplier_id"><option value="">-</option>{% for s2 in supplier %}<option value="{{ s2.id }}">{{ s2.nama_supplier }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label">Harga beli (Rp)</label><input type="number" min="0" class="form-control" name="harga_beli" value="0"></div>
+    <div class="col-md-3"><label class="form-label">Harga jual (Rp)</label><input type="number" min="0" class="form-control" name="harga_jual" value="0"></div>
+    <div class="col-md-3"><label class="form-label">Stok awal</label><input type="number" min="0" class="form-control" name="stok" value="0" data-edit-disable></div>
+    <div class="col-md-3"><label class="form-label">Stok minimum</label><input type="number" min="0" class="form-control" name="stok_minimum" value="0"></div>
+    <div class="col-12"><small class="text-muted">Stok hanya berubah lewat transaksi Barang Masuk dan Penjualan.</small></div>
+  </div></div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button class="btn btn-navy">Simpan</button></div>
+</form></div></div>
+{% endif %}
+{% endblock %}

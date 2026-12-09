@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager, date_filter with context %}
+{% block title %}Penjualan{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="page-title mb-0">Penjualan</h4>
+  <a class="btn btn-yellow" href="{{ url_for('transaksi.penjualan_baru') }}"><i class="bi bi-cart-plus"></i> Buka kasir</a>
+</div>
+<div class="panel">{{ date_filter(dari, sampai) }}
+<div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>No. Nota</th><th>Tanggal</th><th>Kasir</th><th class="text-end">Item</th><th class="text-end">Total</th><th></th></tr></thead><tbody>
+  {% for t in p.items %}<tr><td>{{ t.no_nota }}</td><td>{{ t.tanggal|tglwaktu }}</td><td>{{ t.user.nama }}</td><td class="text-end">{{ t.detail|length }}</td>
+    <td class="text-end">{{ t.total|rupiah }}</td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('transaksi.struk', rid=t.id) }}" title="Lihat struk"><i class="bi bi-receipt"></i></a>
+    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('transaksi.detail', jenis='penjualan', rid=t.id) }}">Detail</a></td></tr>
+  {% else %}<tr><td colspan="6" class="empty">Belum ada penjualan pada rentang tanggal ini.</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(p) }}</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Prediksi Stok{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="page-title mb-0">Prediksi kebutuhan stok</h4>
+  <form method="post" action="{{ url_for('prediksi.latih') }}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').innerText='Melatih model...'">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-yellow"><i class="bi bi-arrow-repeat"></i> Latih ulang model</button></form>
+</div>
+
+{% if not art %}
+<div class="panel empty"><p class="mb-2">Model belum dilatih. Dibutuhkan riwayat penjualan minimal {{ min_weeks }} minggu.</p>
+<p class="mb-0">Klik <strong>Latih ulang model</strong> setelah data penjualan tersedia.</p></div>
+{% else %}
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="stat navy"><div class="lbl">Metode terpilih</div><div class="num" style="font-size:1.6rem">{{ art.best }}</div></div></div>
+  <div class="col-md-3"><div class="stat plain"><div class="lbl">MAE (rata-rata selisih, unit)</div><div class="num">{{ '%.2f'|format(art.metrics[art.best].mae) }}</div></div></div>
+  <div class="col-md-3"><div class="stat plain"><div class="lbl">Riwayat dipakai</div><div class="num">{{ art.n_weeks }} <small style="font-size:1rem">minggu</small></div></div></div>
+  <div class="col-md-3"><div class="stat plain"><div class="lbl">Terakhir dilatih</div><div class="num" style="font-size:1.6rem">{{ art.trained_at|tglwaktu }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="panel h-100">
+    <div class="panel-title">Perbandingan metode (data uji {{ art.n_test_weeks }} minggu terakhir)</div>
+    <table class="table table-sm mb-2"><thead><tr><th>Metode</th><th class="text-end">MAE</th><th class="text-end">RMSE</th><th class="text-end">MAPE</th></tr></thead><tbody>
+    {% for name, m in art.metrics.items() %}<tr class="{{ 'table-warning fw-semibold' if name == art.best }}"><td>{{ name }}{% if name == art.best %} <i class="bi bi-check-circle-fill text-success"></i>{% endif %}</td>
+      <td class="text-end">{{ '%.2f'|format(m.mae) }}</td><td class="text-end">{{ '%.2f'|format(m.rmse) }}</td><td class="text-end">{{ '%.1f'|format(m.mape) }}%</td></tr>{% endfor %}</tbody></table>
+    <small class="text-muted">Semakin kecil semakin akurat. Moving Average hanya pembanding dasar; sistem memakai model ML dengan MAE terkecil.</small>
+    {% if art.metrics[baseline].mae < art.metrics[art.best].mae %}
+    <div class="alert alert-info small mt-2 mb-0">Saat ini Moving Average sedikit lebih akurat dari model ML. Ini wajar bila pola penjualan stabil atau data masih sedikit/dummy. Akurasi ML biasanya membaik setelah data asli toko terkumpul lebih banyak.</div>
+    {% endif %}
+  </div></div>
+  <div class="col-lg-5"><div class="panel h-100">
+    <div class="panel-title">Grafik penjualan mingguan</div>
+    <form method="get" class="mb-2"><select name="barang" class="form-select form-select-sm" onchange="this.form.submit()">
+      {% for r in hasil|sort(attribute='barang.kode_barang') %}<option value="{{ r.barang.id }}" {{ 'selected' if detail and detail.barang.id == r.barang.id }}>{{ r.barang.kode_barang }} - {{ r.barang.nama_barang }}</option>{% endfor %}</select></form>
+    <canvas id="chart" height="150"></canvas>
+  </div></div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">Rekomendasi restock ({{ horizon }} minggu ke depan)</div>
+  <p class="text-muted small">Saran beli = prediksi kebutuhan {{ horizon }} minggu + stok minimum - stok saat ini.
+  <strong>Segera restock</strong>: stok tidak cukup untuk 2 minggu ke depan. <strong>Pantau</strong>: stok masih ada tetapi belum mencakup {{ horizon }} minggu. <strong>Cukup</strong>: tidak perlu beli.</p>
+  <div class="table-responsive"><table class="table table-hover table-sm mb-0">
+    <thead><tr><th>Kode</th><th>Nama barang</th><th class="text-end">Stok</th><th class="text-end">Prediksi/minggu</th><th class="text-end">Kebutuhan {{ horizon }} mgg</th><th class="text-end">Estimasi habis</th><th class="text-end">Saran beli</th><th>Keterangan</th></tr></thead><tbody>
+    {% for r in hasil %}<tr><td>{{ r.barang.kode_barang }}</td><td>{{ r.barang.nama_barang }}</td><td class="text-end">{{ r.barang.stok }} {{ r.barang.satuan.nama_satuan }}</td>
+      <td class="text-end">{{ r.avg_week }}</td><td class="text-end">{{ r.total4 }}</td>
+      <td class="text-end">{{ r.hari_habis ~ ' hari' if r.hari_habis is not none else '-' }}</td>
+      <td class="text-end fw-semibold">{{ r.restock if r.restock else '-' }}</td>
+      <td>{% if r.status == 'Segera restock' %}<span class="badge badge-krisis">Segera restock</span>{% elif r.status == 'Pantau' %}<span class="badge badge-menipis">Pantau</span>{% else %}<span class="badge badge-aman">Cukup</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if art and detail %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const hist={{ detail.hist|tojson }}, pred={{ detail.prediksi|tojson }};
+const labels={{ detail.labels|tojson }}.concat({{ detail.f_labels|tojson }});
+new Chart(document.getElementById('chart'),{type:'line',data:{labels,datasets:[
+ {label:'Penjualan aktual',data:hist.concat(pred.map(()=>null)),borderColor:'#0f2438',tension:.25,pointRadius:2},
+ {label:'Prediksi',data:hist.map((v,i)=>i===hist.length-1?v:null).concat(pred),borderColor:'#e0a100',borderDash:[6,4],tension:.25,pointRadius:3}]},
+ options:{plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,title:{display:true,text:'Unit / minggu'}}}}});
+</script>
+{% endif %}
+{% endblock %}

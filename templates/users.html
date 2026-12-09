@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Manajemen User{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="page-title mb-0">Manajemen User</h4>
+  <button class="btn btn-navy" onclick='openForm("modalUser","Tambah User",null)'><i class="bi bi-person-plus"></i> Tambah User</button>
+</div>
+<div class="panel"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Status</th><th style="width:170px">Aksi</th></tr></thead><tbody>
+  {% for u in users %}
+  <tr><td>{{ u.nama }}</td><td>{{ u.username }}</td><td>{{ u.role.nama_role }}</td>
+    <td>{% if u.aktif %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Nonaktif</span>{% endif %}</td>
+    <td>
+      <button class="btn btn-sm btn-outline-primary" title="Ubah" onclick='openForm("modalUser","Ubah User",{{ {"id":u.id,"nama":u.nama,"username":u.username,"role_id":u.role_id,"aktif":u.aktif}|tojson }})'><i class="bi bi-pencil"></i></button>
+      <button class="btn btn-sm btn-outline-warning" title="Reset password" onclick='openReset({{ u.id }}, {{ u.nama|tojson }})'><i class="bi bi-key"></i></button>
+    </td></tr>
+  {% endfor %}</tbody></table></div></div>
+
+<div class="modal fade" id="modalUser" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{{ url_for('master.user_save') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id">
+  <div class="modal-header"><h5 class="modal-title"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="mb-3"><label class="form-label">Nama lengkap *</label><input class="form-control" name="nama" required></div>
+    <div class="mb-3"><label class="form-label">Username *</label><input class="form-control" name="username" required></div>
+    <div class="mb-3"><label class="form-label">Role *</label><select class="form-select" name="role_id" required>{% for r in roles %}<option value="{{ r.id }}">{{ r.nama_role }}</option>{% endfor %}</select></div>
+    <div class="mb-3"><label class="form-label">Password (wajib untuk user baru, minimal 6 karakter)</label><input type="password" class="form-control" name="password" data-edit-disable autocomplete="new-password"></div>
+    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="aktif" id="aktif" data-default="1"><label class="form-check-label" for="aktif">Akun aktif</label></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button class="btn btn-navy">Simpan</button></div>
+</form></div></div>
+
+<div class="modal fade" id="modalReset" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="modal-header"><h5 class="modal-title">Reset password</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><p>Atur password baru untuk <strong class="nama"></strong>.</p>
+    <input type="password" class="form-control" name="password" minlength="6" required placeholder="Password baru (min. 6 karakter)" autocomplete="new-password"></div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button class="btn btn-navy">Reset password</button></div>
+</form></div></div>
+{% endblock %}

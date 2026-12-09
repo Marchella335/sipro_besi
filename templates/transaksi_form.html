@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% set jual = (mode == 'jual') %}
+{% block title %}{{ 'Penjualan Baru' if jual else 'Barang Masuk Baru' }}{% endblock %}
+{% block content %}
+<h4 class="page-title mb-3">{{ 'Penjualan baru' if jual else 'Barang masuk baru' }}</h4>
+<form method="post" class="panel" id="item-form" data-mode="{{ mode }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if not jual %}
+  <div class="row mb-3"><div class="col-md-5"><label class="form-label">Supplier *</label>
+    <select class="form-select" name="supplier_id" required><option value="">Pilih supplier</option>
+    {% for s in suppliers %}<option value="{{ s.id }}">{{ s.nama_supplier }}</option>{% endfor %}</select></div></div>
+  {% endif %}
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>Barang</th><th>Jumlah</th><th>{{ 'Harga jual' if jual else 'Harga beli' }} (Rp)</th><th class="text-end">Subtotal</th><th></th></tr></thead>
+    <tbody></tbody></table></div>
+  <div class="d-flex justify-content-between align-items-center">
+    <button type="button" class="btn btn-outline-secondary" id="add-row"><i class="bi bi-plus-lg"></i> Tambah baris</button>
+    <div class="fs-5">Total: <strong id="grand-total">Rp 0</strong></div>
+  </div>
+  <hr>
+  <div class="d-flex gap-2">
+    <button class="btn btn-navy"><i class="bi bi-check2-circle"></i> {{ 'Simpan penjualan' if jual else 'Simpan barang masuk' }}</button>
+    <a class="btn btn-light" href="{{ url_for('transaksi.penjualan_list' if jual else 'transaksi.masuk_list') }}">Batal</a>
+  </div>
+</form>
+<script id="barang-data" type="application/json">{{ barang|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/transaksi.js') }}"></script>{% endblock %}

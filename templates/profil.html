@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Profil Toko{% endblock %}
+{% block content %}
+<h4 class="page-title mb-3">Profil toko</h4>
+<form method="post" class="panel" style="max-width:640px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="text-muted">Data ini tampil pada kop struk belanja.</p>
+  <div class="mb-3"><label class="form-label">Nama toko *</label><input class="form-control" name="nama_toko" value="{{ p.nama_toko }}" required maxlength="120"></div>
+  <div class="mb-3"><label class="form-label">Alamat</label><input class="form-control" name="alamat" value="{{ p.alamat or '' }}" maxlength="255"></div>
+  <div class="mb-3"><label class="form-label">Telepon</label><input class="form-control" name="telepon" value="{{ p.telepon or '' }}" maxlength="30"></div>
+  <div class="mb-3"><label class="form-label">Pesan di bagian bawah struk</label><input class="form-control" name="pesan_struk" value="{{ p.pesan_struk or '' }}" maxlength="255"></div>
+  <button class="btn btn-navy">Simpan profil</button>
+</form>
+{% endblock %}
